@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meta CPL Benchmark Tool — Booked Trades</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;1,700;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0e0e0e;
+  --surface: #161616;
+  --s2: #1e1e1e;
+  --s3: #252525;
+  --border: #2c2c2c;
+  --orange: #fe6c26;
+  --og: rgba(254,108,38,0.1);
+  --og2: rgba(254,108,38,0.05);
+  --green: #3ecf8e;
+  --gn: rgba(62,207,142,0.08);
+  --gnb: rgba(62,207,142,0.18);
+  --red: #f04747;
+  --rd: rgba(240,71,71,0.08);
+  --rdb: rgba(240,71,71,0.18);
+  --yellow: #f5c518;
+  --yw: rgba(245,197,24,0.08);
+  --ywb: rgba(245,197,24,0.18);
+  --blue: #63b3ed;
+  --blb: rgba(99,179,237,0.08);
+  --text: #efefef;
+  --muted: #666;
+  --muted2: #3c3c3c;
+}
+body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; min-height: 100vh; padding: 36px 16px 100px; }
+.wrap { max-width: 840px; margin: 0 auto; }
+
+/* HEADER */
+.header { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 30px; }
+.logo { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 19px; color: var(--orange); }
+.logo span { color: var(--muted); font-weight: 400; }
+h1 { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: clamp(26px,5vw,46px); line-height: 1; }
+h1 em { color: var(--orange); font-style: inherit; }
+.subtitle { color: var(--muted); font-size: 12px; margin-top: 5px; }
+
+/* CARD */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin-bottom: 14px; }
+.card-title { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 700; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--orange); margin-bottom: 16px; }
+
+/* BENCH TABLE */
+.col-heads { display: grid; grid-template-columns: 1fr 100px 120px 38px; gap: 8px; padding: 0 12px 8px; font-size: 9px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted2); }
+.col-heads span:not(:first-child) { text-align: right; }
+.bench-row { display: grid; grid-template-columns: 1fr 100px 120px 38px; gap: 8px; align-items: center; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--s2); margin-bottom: 7px; transition: border-color .15s, background .15s; }
+.bench-row.good { border-color: var(--gnb); background: var(--gn); }
+.bench-row.warn { border-color: var(--ywb); background: var(--yw); }
+.bench-row.bad  { border-color: var(--rdb); background: var(--rd); }
+.bench-row.info { border-color: rgba(99,179,237,.2); background: var(--blb); }
+.m-name { font-size: 13px; font-weight: 600; }
+.m-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.b-val { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 15px; color: var(--muted); text-align: right; }
+.inp-cell { display: flex; justify-content: flex-end; align-items: center; gap: 3px; }
+.unit-label { font-size: 12px; font-weight: 600; color: var(--muted); flex-shrink: 0; }
+input.ri {
+  width: 80px; background: var(--s3); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); font-family: 'Barlow Condensed', sans-serif; font-style: italic;
+  font-weight: 700; font-size: 16px; padding: 7px 8px; text-align: right;
+  outline: none; transition: border-color .15s; -moz-appearance: textfield;
+}
+input.ri::-webkit-inner-spin-button, input.ri::-webkit-outer-spin-button { -webkit-appearance: none; }
+input.ri:focus { border-color: var(--orange); }
+input.ri.good { color: var(--green); }
+input.ri.warn { color: var(--yellow); }
+input.ri.bad  { color: var(--red); }
+.dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; margin-left: auto; flex-shrink: 0; }
+.dot.good    { background: var(--gn);  color: var(--green); }
+.dot.warn    { background: var(--yw);  color: var(--yellow); }
+.dot.bad     { background: var(--rd);  color: var(--red); }
+.dot.neutral { background: var(--s3);  color: var(--muted); }
+.dot.info    { background: var(--blb); color: var(--blue); }
+
+/* CPL BANNER */
+.cpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cpl-box { background: var(--s2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; text-align: center; }
+.cpl-box.live { border-color: var(--orange); background: var(--og2); }
+.cpl-label { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.cpl-big { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 46px; line-height: 1; }
+.cpl-big.target { color: var(--orange); }
+.cpl-big.good   { color: var(--green); }
+.cpl-big.warn   { color: var(--yellow); }
+.cpl-big.bad    { color: var(--red); }
+.cpl-big.empty  { color: var(--muted); font-size: 32px; }
+.cpl-sub { font-size: 11px; font-weight: 600; margin-top: 4px; }
+.cpl-method { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+/* DIAG */
+.diag-list { display: grid; gap: 10px; }
+.diag { border-radius: 8px; border-left: 3px solid; background: var(--s2); overflow: hidden; }
+.diag.bad    { border-color: var(--red); }
+.diag.warn   { border-color: var(--yellow); }
+.diag.good   { border-color: var(--green); }
+.diag.info   { border-color: var(--blue); }
+.diag-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; cursor: pointer; user-select: none; }
+.diag-head:hover { background: rgba(255,255,255,.02); }
+.diag-tag { font-size: 9px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; flex-shrink: 0; }
+.diag-tag.bad    { background: var(--rd); color: var(--red); }
+.diag-tag.warn   { background: var(--yw); color: var(--yellow); }
+.diag-tag.good   { background: var(--gn); color: var(--green); }
+.diag-tag.info   { background: var(--blb); color: var(--blue); }
+.diag-title { font-weight: 700; font-size: 13px; flex: 1; }
+.diag-chevron { font-size: 11px; color: var(--muted); transition: transform .2s; flex-shrink: 0; }
+.diag-chevron.open { transform: rotate(180deg); }
+.diag-body { font-size: 13px; color: var(--muted); line-height: 1.55; padding: 0 14px 14px; display: none; }
+.diag-body.open { display: block; }
+.diag-body strong { color: var(--text); font-weight: 600; }
+.diag-body p { margin-bottom: 10px; }
+.diag-body p:last-child { margin-bottom: 0; }
+
+/* CHECKLIST */
+.checklist { margin-top: 10px; display: grid; gap: 6px; }
+.check-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; background: var(--s3); border-radius: 6px; cursor: pointer; transition: background .1s; }
+.check-item:hover { background: rgba(255,255,255,.04); }
+.check-item input[type="checkbox"] { margin-top: 2px; accent-color: var(--orange); width: 14px; height: 14px; flex-shrink: 0; cursor: pointer; }
+.check-item label { font-size: 12px; line-height: 1.45; cursor: pointer; color: var(--text); }
+.check-item.checked label { color: var(--muted); text-decoration: line-through; }
+.checklist-title { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-top: 12px; margin-bottom: 4px; }
+
+.empty-msg { text-align: center; padding: 24px; color: var(--muted); font-size: 13px; }
+
+/* TARGET INPUT */
+.target-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.tg { display: flex; flex-direction: column; gap: 6px; }
+.tg-label { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+.tg-inp { display: flex; align-items: center; gap: 5px; }
+.tg-inp .u { font-size: 15px; font-weight: 600; color: var(--muted); }
+input.tgt { width: 80px; background: var(--s2); border: 1px solid var(--border); border-radius: 8px; color: var(--orange); font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 24px; padding: 8px 10px; outline: none; text-align: center; transition: border-color .15s; -moz-appearance: textfield; }
+input.tgt:focus { border-color: var(--orange); }
+input.tgt::-webkit-inner-spin-button, input.tgt::-webkit-outer-spin-button { -webkit-appearance: none; }
+.target-note { font-size: 12px; color: var(--muted); line-height: 1.5; max-width: 460px; padding: 10px 12px; background: var(--s2); border-radius: 8px; border-left: 2px solid var(--border); }
+
+@media (max-width: 580px) {
+  .bench-row, .col-heads { grid-template-columns: 1fr 80px 100px 32px; }
+  .cpl-big { font-size: 36px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div>
+      <h1>META <em>CPL TOOL</em></h1>
+      <p class="subtitle">Instant forms — local construction &amp; home improvement</p>
+    </div>
+    <div class="logo">BOOKED<span>TRADES</span></div>
+  </div>
+
+  <!-- TARGET -->
+  <div class="card">
+    <div class="card-title">Target CPL</div>
+    <div class="target-wrap">
+      <div class="tg">
+        <div class="tg-label">Target CPL</div>
+        <div class="tg-inp"><span class="u">$</span><input type="number" class="tgt" id="targetCpl" value="25" min="1" step="1"></div>
+      </div>
+      <div class="target-note">Benchmarks are based on $25 CPM and 12% instant form completion. CPM is variable — enter your actual CPM for an accurate CPL estimate. All downstream metrics update automatically.</div>
+    </div>
+  </div>
+
+  <!-- BENCH TABLE -->
+  <div class="card">
+    <div class="card-title">Benchmark vs Your Metrics</div>
+    <div class="col-heads">
+      <span>Metric</span><span>Benchmark</span><span>Your Number</span><span></span>
+    </div>
+    <div id="benchRows"></div>
+  </div>
+
+  <!-- CPL -->
+  <div class="card">
+    <div class="card-title">Estimated CPL</div>
+    <div class="cpl-grid">
+      <div class="cpl-box">
+        <div class="cpl-label">Target CPL</div>
+        <div class="cpl-big target" id="targetDisplay">$25</div>
+      </div>
+      <div class="cpl-box live">
+        <div class="cpl-label">Estimated Actual CPL</div>
+        <div class="cpl-big empty" id="cplNum">—</div>
+        <div class="cpl-sub" id="cplSub"></div>
+        <div class="cpl-method" id="cplMethod"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIAGNOSIS -->
+  <div class="card">
+    <div class="card-title">Diagnosis &amp; Fix Checklists</div>
+    <div class="diag-list" id="diagList">
+      <div class="empty-msg">Enter your metrics above — CPL will calculate automatically and a diagnosis will appear here.</div>
+    </div>
+  </div>
+
+</div>
+<script>
+const METRICS = [
+  { id: 'cpm',         bench: null,  label: 'CPM',                 desc: 'Cost per 1,000 impressions (variable)',          unit: '$', higherBetter: false, variable: true  },
+  { id: 'ctrAll',      bench: 1.77,  label: 'CTR (All)',           desc: 'All clicks ÷ impressions',                       unit: '%', higherBetter: true                  },
+  { id: 'linkCtr',     bench: 0.83,  label: 'Link CTR',            desc: '% of impressions that opened the instant form',  unit: '%', higherBetter: true                  },
+  { id: 'cpcAll',      bench: 1.42,  label: 'CPC (All)',           desc: 'Cost per total click',                           unit: '$', higherBetter: false                 },
+  { id: 'costPerLink', bench: 3.01,  label: 'Cost / Form Open',    desc: 'Cost per instant form open',                     unit: '$', higherBetter: false                 },
+  { id: 'formConv',    bench: 12,    label: 'Form Completion Rate',desc: '% of form opens that were submitted',            unit: '%', higherBetter: true                  },
+];
+
+// Build rows
+const container = document.getElementById('benchRows');
+METRICS.forEach(m => {
+  const isPct = m.unit === '%';
+  const isDollar = m.unit === '$';
+  const benchStr = m.bench === null
+    ? '<span style="color:var(--muted2);font-size:11px;font-family:Barlow,sans-serif;font-style:normal;font-weight:500">Variable</span>'
+    : (isDollar ? '$' + m.bench.toFixed(2) : m.bench.toFixed(2) + '%');
+
+  const row = document.createElement('div');
+  row.className = 'bench-row';
+  row.id = 'row-' + m.id;
+  row.innerHTML = `
+    <div><div class="m-name">${m.label}</div><div class="m-desc">${m.desc}</div></div>
+    <div class="b-val">${benchStr}</div>
+    <div class="inp-cell">
+      ${isDollar ? '<span class="unit-label">$</span>' : ''}
+      <input type="number" class="ri" id="inp-${m.id}" placeholder="—" step="${isDollar ? '0.01' : '0.1'}" min="0" ${isPct ? 'max="100"' : ''}>
+      ${isPct ? '<span class="unit-label">%</span>' : ''}
+    </div>
+    <div class="dot neutral" id="dot-${m.id}">—</div>
+  `;
+  container.appendChild(row);
+  document.getElementById('inp-' + m.id).addEventListener('input', update);
+});
+document.getElementById('targetCpl').addEventListener('input', update);
+
+function v(id) { const x = parseFloat(document.getElementById(id).value); return isNaN(x) ? null : x; }
+function pct(x) { return x !== null ? x.toFixed(2) + '%' : '—'; }
+function dollar(x, dec=2) { return x !== null ? '$' + x.toFixed(dec) : '—'; }
+
+function getStatus(actual, bench, higherBetter) {
+  if (actual === null || bench === null) return 'neutral';
+  const ratio = higherBetter ? actual / bench : bench / actual;
+  if (ratio >= 1)    return 'good';
+  if (ratio >= 0.75) return 'warn';
+  return 'bad';
+}
+
+function update() {
+  const target = v('targetCpl') ?? 25;
+  document.getElementById('targetDisplay').textContent = '$' + target.toFixed(0);
+
+  const a = {};
+  const s = {};
+  METRICS.forEach(m => {
+    a[m.id] = v('inp-' + m.id);
+    s[m.id] = m.variable ? 'info' : getStatus(a[m.id], m.bench, m.higherBetter);
+
+    const row = document.getElementById('row-' + m.id);
+    const dot = document.getElementById('dot-' + m.id);
+    const inp = document.getElementById('inp-' + m.id);
+
+    const rowClass = a[m.id] === null ? '' : s[m.id];
+    row.className = 'bench-row ' + (m.variable && a[m.id] !== null ? 'info' : rowClass);
+
+    const dotClass = a[m.id] === null ? 'neutral' : (m.variable ? 'info' : s[m.id]);
+    dot.className = 'dot ' + dotClass;
+    dot.textContent = dotClass === 'good' ? '✓' : dotClass === 'warn' ? '~' : dotClass === 'bad' ? '✗' : dotClass === 'info' ? 'i' : '—';
+
+    const inpColor = m.variable ? '' : (s[m.id] !== 'neutral' ? ' ' + s[m.id] : '');
+    inp.className = 'ri' + inpColor;
+  });
+
+  // ── AUTO CPL CALC ──────────────────────────────────────────────────
+  // Priority: most direct calc first
+  // CPL = cost per form open / form completion rate
+  // cost per form open = CPM / (linkCtr/100 * 1000) OR costPerLink
+  // fallback chains using available inputs
+
+  const fc = a.formConv !== null ? a.formConv / 100 : 0.12; // default 12%
+  let cpl = null;
+  let method = '';
+
+  if (a.costPerLink !== null) {
+    cpl = a.costPerLink / fc;
+    method = 'Cost per form open ÷ form completion rate';
+  } else if (a.cpm !== null && a.linkCtr !== null) {
+    const costOpen = a.cpm / (a.linkCtr / 100 * 1000);
+    cpl = costOpen / fc;
+    method = 'CPM + Link CTR + form completion rate';
+  } else if (a.cpm !== null && a.ctrAll !== null) {
+    const LINK_TO_ALL = 0.47;
+    const costOpen = a.cpm / (a.ctrAll / 100 * LINK_TO_ALL * 1000);
+    cpl = costOpen / fc;
+    method = 'CPM + CTR (All) + estimated link ratio';
+  } else if (a.cpcAll !== null) {
+    const LINK_TO_ALL = 0.47;
+    const costOpen = a.cpcAll / LINK_TO_ALL;
+    cpl = costOpen / fc;
+    method = 'CPC (All) + estimated link ratio + form completion rate';
+  } else if (a.linkCtr !== null) {
+    // scale from benchmark — assumes $25 CPM baseline
+    const costOpen = 25 / (a.linkCtr / 100 * 1000);
+    cpl = costOpen / fc;
+    method = 'Link CTR + form rate (assumes $25 CPM — enter actual CPM for accuracy)';
+  } else if (a.ctrAll !== null) {
+    const LINK_TO_ALL = 0.47;
+    const costOpen = 25 / (a.ctrAll / 100 * LINK_TO_ALL * 1000);
+    cpl = costOpen / fc;
+    method = 'CTR (All) + estimated link ratio + form rate (assumes $25 CPM)';
+  }
+
+  const cplEl = document.getElementById('cplNum');
+  const subEl = document.getElementById('cplSub');
+  const methodEl = document.getElementById('cplMethod');
+
+  if (cpl !== null) {
+    cplEl.textContent = dollar(cpl);
+    methodEl.textContent = 'Calc: ' + method;
+    const diff = cpl - target;
+    const pctDiff = Math.abs((diff / target) * 100).toFixed(0);
+    if (diff <= 0) {
+      cplEl.className = 'cpl-big good';
+      subEl.innerHTML = `<span style="color:var(--green)">▼ ${dollar(Math.abs(diff))} under target</span>`;
+    } else if (Number(pctDiff) <= 30) {
+      cplEl.className = 'cpl-big warn';
+      subEl.innerHTML = `<span style="color:var(--yellow)">▲ ${dollar(diff)} over target (${pctDiff}%)</span>`;
+    } else {
+      cplEl.className = 'cpl-big bad';
+      subEl.innerHTML = `<span style="color:var(--red)">▲ ${dollar(diff)} over target (${pctDiff}%)</span>`;
+    }
+  } else {
+    cplEl.textContent = '—';
+    cplEl.className = 'cpl-big empty';
+    subEl.innerHTML = '';
+    methodEl.textContent = '';
+  }
+
+  buildDiag(a, s, target, cpl);
+}
+
+// ── CHECKLIST BUILDER ────────────────────────────────────────────────
+let checkIdCounter = 0;
+function checklist(title, items) {
+  let html = `<div class="checklist-title">${title}</div><div class="checklist">`;
+  items.forEach(item => {
+    const id = 'chk-' + (checkIdCounter++);
+    html += `
+      <div class="check-item" id="ci-${id}">
+        <input type="checkbox" id="${id}" onchange="toggleCheck('ci-${id}', this)">
+        <label for="${id}">${item}</label>
+      </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function toggleCheck(wrapperId, cb) {
+  document.getElementById(wrapperId).classList.toggle('checked', cb.checked);
+}
+
+// ── ACCORDION ────────────────────────────────────────────────────────
+function accordion(el) {
+  const body = el.nextElementSibling;
+  const chevron = el.querySelector('.diag-chevron');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+}
+
+// ── DIAG BUILDER ─────────────────────────────────────────────────────
+function buildDiag(a, s, target, cpl) {
+  const list = document.getElementById('diagList');
+  const hasAny = METRICS.some(m => a[m.id] !== null);
+
+  if (!hasAny) {
+    list.innerHTML = '<div class="empty-msg">Enter your metrics above — CPL will calculate automatically and a diagnosis will appear here.</div>';
+    return;
+  }
+
+  const diags = [];
+
+  // ── CPM context ──
+  if (a.cpm !== null) {
+    if (a.cpm <= 20) {
+      diags.push({ type: 'good', tag: 'CPM', title: `CPM is low at ${dollar(a.cpm)} — more room to work with`,
+        body: `<p>Your impressions are cheap. At ${dollar(a.cpm)} CPM, your cost per form open will be well below the $3.01 benchmark, giving you headroom on CPL even if CTR or form completion aren't perfect.</p>
+        <p>Consider scaling budget gradually while this persists — low CPM windows on local construction audiences don't last once competitors ramp up.</p>`
+      });
+    } else if (a.cpm <= 32) {
+      diags.push({ type: 'good', tag: 'CPM', title: `CPM is healthy at ${dollar(a.cpm)}`,
+        body: `<p>${dollar(a.cpm)} CPM is in the normal range for local construction on Meta. The benchmarks in this tool were built at $25 CPM so your targets are well calibrated.</p>`
+      });
+    } else if (a.cpm <= 50) {
+      diags.push({ type: 'warn', tag: 'CPM', title: `CPM is elevated at ${dollar(a.cpm)} — puts pressure on downstream metrics`,
+        body: `<p>Above $30, CPM starts squeezing cost per form open and pushing CPL above target even with solid CTR and form rates.</p>
+        ${checklist('Common causes + fixes', [
+          'Audience too small — local construction below 150k tends to inflate CPM. Expand the radius.',
+          'High frequency — if the same homeowners are seeing the ad 3+ times, CPM climbs. Check frequency in Ads Manager.',
+          'Placement is skewed — if running Feed only, test Reels. Construction video on Reels typically gets 20–30% cheaper CPM.',
+          'Ad is in learning phase — first 3–5 days of a new ad set CPM is often elevated. Give it time.',
+          'Check if there are multiple ad sets targeting the same audience — internal auction overlap drives CPM up.',
+        ])}` });
+    } else {
+      diags.push({ type: 'bad', tag: 'CPM', title: `CPM is high at ${dollar(a.cpm)} — CPL will be difficult to hit`,
+        body: `<p>At ${dollar(a.cpm)} CPM, you're paying ${dollar(a.cpm - 25)} more per 1,000 impressions than the $25 baseline. This flows through to every downstream metric — cost per form open and CPL will both be elevated regardless of how good CTR and form rates are.</p>
+        ${checklist('Fix checklist — high CPM', [
+          'Audience size: check the estimated audience size in the ad set. Under 100k is too small for a local construction campaign.',
+          'Frequency: pull the frequency column in Ads Manager. Above 3.0 = audience fatigue = higher CPM.',
+          'Placements: switch from manual to Advantage+ placements. Let Meta find the cheapest inventory.',
+          'Creative fatigue: if the ad is more than 3 weeks old, the algorithm is working harder to find unconverted people.',
+          'Duplicate the ad set with a wider geo to see if CPM drops in a fresh auction.',
+          'Check the time of day delivery settings — removing dayparting often lowers CPM.',
+        ])}` });
+    }
+  }
+
+  // ── CPL ──
+  if (cpl !== null) {
+    const diff = cpl - target;
+    const pctOff = Math.abs((diff / target) * 100).toFixed(0);
+    if (diff <= 0) {
+      diags.push({ type: 'good', tag: 'CPL', title: `CPL is on target at ${dollar(cpl)}`,
+        body: `<p>You're generating leads at or below the ${dollar(target)} goal. Monitor as spend scales — CPL on Meta tends to drift upward as the algorithm exhausts the best-converting impressions in the audience.</p>
+        ${checklist('Maintain performance checklist', [
+          'Check frequency weekly — above 3.0 on cold traffic, start preparing a new creative.',
+          'Don\'t increase budget more than 20% at a time. More than 25% resets the learning phase.',
+          'If CPM starts rising, widen the audience before it affects CPL.',
+          'Once you hit 50 leads in this campaign, duplicate it before scaling further.',
+        ])}` });
+    } else {
+      diags.push({ type: 'bad', tag: 'CPL', title: `CPL is ${dollar(diff)} over target (${pctOff}% off)`,
+        body: `<p>Estimated ${dollar(cpl)} per lead vs the ${dollar(target)} goal. The specific issues are flagged below with fix checklists — work through them in order: CPM first, then CTR, then form completion rate.</p>` });
+    }
+  }
+
+  // ── CTR (All) ──
+  if (a.ctrAll !== null && s.ctrAll !== 'good') {
+    const isWarn = s.ctrAll === 'warn';
+    diags.push({ type: s.ctrAll, tag: 'Creative', title: isWarn
+      ? `CTR (All) is close — ${pct(a.ctrAll)} vs 1.77% benchmark`
+      : `CTR (All) is well below benchmark — ${pct(a.ctrAll)} vs 1.77%`,
+      body: `<p>${isWarn
+        ? 'Getting close but still leaving impressions on the table. Small creative tweak could close this gap.'
+        : 'The ad is not stopping the scroll. For construction instant forms on Meta, the first frame is everything.'
+      }</p>
+      ${checklist('Creative fix checklist', [
+        'Frame 1 test: swap to a finished job reveal — polished driveway, completed deck, paved area. Outcome visuals outperform process shots for CTR.',
+        'Try direct-to-camera hook — tradie speaking straight to camera, naming the suburb, feels less like an ad.',
+        'Test a text overlay on the first frame with the core offer — "New driveway from $X" or "Jobs available in [suburb] this month."',
+        'If running static image, switch to a 15-second Reel. Construction video consistently gets 30–50% higher CTR than static on Meta.',
+        'Check if the ad creative matches the audience — broad homeowner audiences respond to before/after, warmer retargeting audiences respond to reviews and social proof.',
+        'Check if you\'re running the same creative for more than 3 weeks. If so, CTR drop is expected — refresh the creative.',
+      ])}` });
+  }
+
+  // ── Link CTR ──
+  if (a.linkCtr !== null && s.linkCtr !== 'good') {
+    const isWarn = s.linkCtr === 'warn';
+    diags.push({ type: s.linkCtr, tag: 'Offer / CTA', title: isWarn
+      ? `Link CTR is slightly below — ${pct(a.linkCtr)} vs 0.83%`
+      : `Link CTR is well below benchmark — ${pct(a.linkCtr)} vs 0.83%`,
+      body: `<p>${isWarn
+        ? 'People are engaging with the ad but not opening the form. The CTA just needs a sharper edge.'
+        : 'The ad is getting views and engagement but not convincing people to open the form. The offer or CTA isn\'t landing.'
+      }</p>
+      <p>For instant forms specifically, people need to feel like opening the form is low-effort and no-obligation before they tap.</p>
+      ${checklist('CTA and offer fix checklist', [
+        'Make the offer explicit in the ad copy before the CTA button — "Free quote, no obligation, we call you within 2 hours."',
+        'Add a specific suburb or location to the CTA — "Get your [suburb] quote this week" outperforms generic CTAs.',
+        'Test "Get a Free Quote" vs "See Pricing" vs "Check Availability" — different construction audiences respond differently.',
+        'Add a scarcity signal — "Only 3 spots left this month in [area]" — legitimate for most trades and lifts intent clicks.',
+        'Include a review or job count in the copy directly above the CTA button — "5-star rated. 200+ jobs across [city]."',
+        'Check if the CTA button on the ad is set to "Learn More" — switch to "Get Quote" or "Sign Up" for form intent.',
+      ])}` });
+  }
+
+  // ── CPC All ──
+  if (a.cpcAll !== null && s.cpcAll !== 'good') {
+    const isWarn = s.cpcAll === 'warn';
+    diags.push({ type: s.cpcAll, tag: 'Audience Cost', title: isWarn
+      ? `CPC (All) slightly elevated — ${dollar(a.cpcAll)} vs $1.42`
+      : `CPC (All) is too high — ${dollar(a.cpcAll)} vs $1.42`,
+      body: `<p>High CPC (All) is almost always a CPM or CTR problem. Either impressions are expensive or the creative isn't generating enough clicks per 1,000 impressions.</p>
+      ${checklist('CPC (All) fix checklist', [
+        'Check CPM first — if CPM is elevated, CPC will follow regardless of CTR.',
+        'Check audience size — below 150k local audience size drives up both CPM and CPC.',
+        'Check frequency — above 3.0 and CTR drops while CPM stays the same, blowing out CPC.',
+        'Check ad relevance diagnostics in Ads Manager — "Below Average" on Quality Ranking means the ad is being penalised.',
+        'Expand to Advantage+ placements if running manual placements — Meta finds cheaper clicks across more inventory.',
+        'If CPM is fine but CPC is high, the creative needs to work harder — review CTR fix checklist above.',
+      ])}` });
+  }
+
+  // ── Cost per form open ──
+  if (a.costPerLink !== null && s.costPerLink !== 'good') {
+    const isWarn = s.costPerLink === 'warn';
+    diags.push({ type: s.costPerLink, tag: 'Form Open Cost', title: isWarn
+      ? `Cost per form open slightly above — ${dollar(a.costPerLink)} vs $3.01`
+      : `Cost per form open is too high — ${dollar(a.costPerLink)} vs $3.01`,
+      body: `<p>Cost per form open is the product of CPM and Link CTR. If this is high, it means either impressions are expensive or people aren't tapping through to open the instant form.</p>
+      ${checklist('Form open cost fix checklist', [
+        'If CPM is high — see CPM checklist above. Fix audience size and frequency first.',
+        'If CPM is normal but cost per form open is high — the CTA in the ad isn\'t compelling enough to earn the tap.',
+        'Test a more direct offer in the copy — people on Meta need a clear reason to stop and open a form.',
+        'For instant forms specifically: mention that it\'s quick and takes 30 seconds — reduces friction before they tap.',
+        'Check the ad placement — Story/Reel placements often have better form open rates for construction ads than Feed.',
+      ])}` });
+  }
+
+  // ── Form completion ──
+  if (a.formConv !== null && s.formConv !== 'good') {
+    const isWarn = s.formConv === 'warn';
+    diags.push({ type: s.formConv, tag: 'Form Completion', title: isWarn
+      ? `Form completion is slightly below — ${pct(a.formConv)} vs 12%`
+      : `Form completion rate is the bottleneck — ${pct(a.formConv)} vs 12%`,
+      body: `<p>${isWarn
+        ? 'Close to benchmark but people are dropping off before submitting. Usually a trust or friction issue on the form itself.'
+        : 'People are opening the instant form but not submitting it. This is a form design and trust issue — not a creative problem.'
+      }</p>
+      <p>For Meta instant forms specifically, completion rate issues are almost always caused by too many fields, a weak intro card, or a mismatch between what the ad promises and what the form asks for.</p>
+      ${checklist('Instant form completion fix checklist', [
+        'Reduce fields to 4 maximum: first name, mobile number, suburb, job type. Every extra field drops completion rate ~5–8%.',
+        'Review the form intro card — it should restate the offer and set expectations. "Get a free quote — takes 30 seconds, we\'ll call within 2 hours."',
+        'Add a project photo or your logo to the intro card — visual trust signals lift completion rate.',
+        'Check if you\'re using a "Higher Intent" form vs "More Volume" form. Higher Intent adds a review step which can reduce submissions on cold traffic — use More Volume for cold audiences.',
+        'Remove any custom questions that aren\'t essential to booking the quote — qualify on the call, not the form.',
+        'Check the thank-you card message — a specific confirmation ("We\'ll call you within 2 hours") reduces form abandonment at the final step.',
+        'Ensure the prefilled fields (name, email from Meta) are working — broken autofill is a common drop-off cause.',
+        'Check the form on mobile specifically — test it yourself on an iPhone and Android before launching.',
+      ])}` });
+  }
+
+  // All entered metrics are good
+  const entered = METRICS.filter(m => a[m.id] !== null && !m.variable);
+  if (entered.length > 0 && entered.every(m => s[m.id] === 'good') && (cpl === null || cpl <= target)) {
+    diags.push({ type: 'good', tag: 'All Clear', title: 'All entered metrics are at or above benchmark',
+      body: `<p>Everything you've entered is performing at or above target. Keep an eye on frequency and CPM as the campaign matures — local construction audiences can saturate within 4–6 weeks on the same creative.</p>
+      ${checklist('Scale-up checklist', [
+        'Set a frequency cap alert — check Ads Manager when frequency hits 2.5.',
+        'Increase budget no more than 20% every 3 days.',
+        'Once you hit 50 leads in this campaign, duplicate it before scaling further.',
+        'Have a new creative ready to launch when CTR starts dropping (usually at frequency 3+).',
+        'Consider adding a retargeting ad set for form openers who didn\'t submit.',
+      ])}` });
+  }
+
+  if (diags.length === 0) {
+    list.innerHTML = '<div class="empty-msg">Enter more metrics for a full diagnosis.</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  diags.forEach((d, i) => {
+    const el = document.createElement('div');
+    el.className = 'diag ' + d.type;
+    el.innerHTML = `
+      <div class="diag-head" onclick="accordion(this)">
+        <span class="diag-tag ${d.type}">${d.tag}</span>
+        <span class="diag-title">${d.title}</span>
+        <span class="diag-chevron${i === 0 ? ' open' : ''}">▼</span>
+      </div>
+      <div class="diag-body${i === 0 ? ' open' : ''}">${d.body}</div>
+    `;
+    list.appendChild(el);
+  });
+}
+
+update();
+</script>
+</body>
+</html>
